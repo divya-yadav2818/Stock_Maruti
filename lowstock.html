@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Low Stock - Maruti Stock Manager</title>
+
+<!-- CSS (same folder) -->
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body id="body">
+
+<header class="top-bar">
+    <div class="left">
+        <h1>MARUTI</h1>
+        <h2>Low Stock Items</h2>
+        <p>Welcome, <span id="userName"></span></p>
+    </div>
+    <div class="right">
+        <button onclick="location.href='home.html'">Home</button>
+        <button onclick="location.href='inventory.html'">Inventory</button>
+        <button onclick="location.href='settings.html'">Settings</button>
+    </div>
+</header>
+
+<table id="lowStockTable">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Unit</th>
+            <th>Qty</th>
+            <th>Min Qty</th>
+            <th>Type</th>
+            <th>Last Updated</th>
+        </tr>
+    </thead>
+    <tbody id="lowStockBody"></tbody>
+</table>
+
+<!-- ================= JS (same folder) ================= -->
+<script type="module">
+
+/* ===== IMPORTS ===== */
+import { getLoggedUser } from "./auth.js";
+import { getAllProducts } from "./product.service.js";
+import { formatDate } from "./utils.js";
+
+/* ===== USER CHECK ===== */
+const user = getLoggedUser();
+if (!user) {
+    window.location.replace("index.html");
+}
+
+/* ===== USER NAME ===== */
+document.getElementById("userName").textContent = user.firstName || "User";
+
+/* ===== DARK MODE ===== */
+if (user.darkMode === "Y") {
+    document.getElementById("body").classList.add("dark-mode");
+}
+
+/* ===== LOW STOCK LOGIC ===== */
+const products = getAllProducts(user.email);
+const lowStockProducts = products.filter(p => p.qty <= p.minQty);
+const tbody = document.getElementById("lowStockBody");
+
+/* ===== EMPTY STATE ===== */
+if (lowStockProducts.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6">No low stock items 🎉</td></tr>`;
+}
+
+/* ===== RENDER TABLE ===== */
+lowStockProducts.forEach(p => {
+    const tr = document.createElement("tr");
+    tr.classList.add("low-stock");
+
+    tr.innerHTML = `
+        <td>${p.name}</td>
+        <td>${p.unit}</td>
+        <td>${p.qty}</td>
+        <td>${p.minQty}</td>
+        <td>${p.type}</td>
+        <td>${p.lastUpdated ? formatDate(new Date(p.lastUpdated)) : ""}</td>
+    `;
+
+    tbody.appendChild(tr);
+});
+
+</script>
+
+</body>
+</html>

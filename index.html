@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Sign Up</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- CSS (same folder) -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <h2>Create Account</h2>
+
+    <form id="signupForm">
+        <input type="text" id="firstName" placeholder="First Name" required>
+        <input type="text" id="lastName" placeholder="Last Name" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="text" id="mobile" placeholder="Mobile Number" required>
+
+        <!-- Hidden Device ID -->
+        <input type="hidden" id="deviceId">
+
+        <button type="submit">Sign Up</button>
+    </form>
+</div>
+
+<!-- ================= JS (same folder) ================= -->
+<script type="module">
+
+/* ========= IMPORT AUTH FUNCTIONS ========= */
+import { signup, getLoggedUser } from "./auth.js";
+
+/* ========= AUTO REDIRECT ========= */
+const loggedUser = getLoggedUser();
+const isLoggedOut = localStorage.getItem("isLoggedOut");
+
+if (loggedUser && isLoggedOut !== "true") {
+    window.location.replace("applock.html");
+}
+
+/* ========= DEVICE ID ========= */
+let deviceId = localStorage.getItem("deviceId");
+if (!deviceId) {
+    deviceId = "device_" + Date.now();
+    localStorage.setItem("deviceId", deviceId);
+}
+document.getElementById("deviceId").value = deviceId;
+
+/* ========= SIGNUP ========= */
+document.getElementById("signupForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    const userData = {
+        firstName: firstName.value.trim(),
+        lastName: lastName.value.trim(),
+        email: email.value.trim(),
+        mobile: mobile.value.trim(),
+        deviceId: deviceId,
+        appPassword: "",
+        darkMode: "N"
+    };
+
+    signup(userData);
+
+    localStorage.setItem("currentUserEmail", userData.email);
+    localStorage.removeItem("isLoggedOut");
+
+    window.location.replace("applock.html");
+});
+
+</script>
+
+</body>
+</html>

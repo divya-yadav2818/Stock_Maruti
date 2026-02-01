@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory - Maruti Stock Manager</title>
+
+<!-- CSS (same folder) -->
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body id="body">
+
+<header class="top-bar">
+    <div class="left">
+        <h1>MARUTI</h1>
+        <p>Welcome, <span id="userName"></span></p>
+    </div>
+    <div class="right">
+        <button onclick="location.href='home.html'">Home</button>
+        <button onclick="location.href='lowstock.html'">Low Stock</button>
+        <button onclick="location.href='settings.html'">Settings</button>
+        <button onclick="exitApp()">Exit</button>
+    </div>
+</header>
+
+<div class="search-container">
+    <input type="text" id="search" placeholder="Search product">
+    <div id="searchResults"></div>
+</div>
+
+<table id="productTable">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Unit</th>
+            <th>Qty</th>
+            <th>Min Qty</th>
+            <th>Type</th>
+            <th>Last Updated</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="productTableBody"></tbody>
+</table>
+
+<!-- ================= JS (same folder) ================= -->
+<script type="module">
+
+/* ===== IMPORTS (NO FOLDERS) ===== */
+import { getLoggedUser } from "./auth.js";
+import { getAllProducts, deleteProductById } from "./product.service.js";
+import { formatDate } from "./utils.js";
+
+/* ===== USER CHECK ===== */
+const user = getLoggedUser();
+if (!user) {
+    window.location.replace("index.html");
+}
+
+/* ===== USER NAME ===== */
+document.getElementById("userName").textContent = user.firstName || "User";
+
+/* ===== DARK MODE ===== */
+if (user.darkMode === "Y") {
+    document.getElementById("body").classList.add("dark-mode");
+}
+
+/* ===== LOAD PRODUCTS ===== */
+let products = getAllProducts(user.email);
+
+/* ================= RENDER TABLE ================= */
+function renderTable(list) {
+    const tbody = document.getElementById("productTableBody");
+    tbody.innerHTML = "";
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7">No products found</td></tr>`;
+        return;
+    }
+
+    list.forEach(p => {
+        const tr = document.createElement("tr");
+
+        if (p.qty <= p.minQty) {
+            tr.classList.add("low-stock");
+        }
+
+        tr.innerHTML = `
+            <td>${p.name}</td>
+            <td>${p.unit}</td>
+            <td>${p.qty}</td>
+            <td>${p.minQty}</td>
+            <td>${p.type}</td>
+            <td>${p.lastUpdated ? formatDate(new Date(p.lastUpdated)) : ""}</td>
+            <td>
+                <button class="primary" onclick="editProduct(${p.id})">Edit</button>
+                <button class="delete" onclick="deleteProduct(${p.id})">Delete</button>
+            </td>
+        `;
+
+        tbody.appendChild(tr);
+    });
+}
+
+/* ===== INITIAL LOAD ===== */
+renderTable(products);
+
+/* ================= SEARCH ================= */
+const searchInput = document.getElementById("search");
+const searchResults = document.getElementById("searchResults");
+
+searchInput.addEventListener("keyup", function () {
+    const value = this.value.toLowerCase().trim();
+    searchResults.innerHTML = "";
+
+    if (value === "") {
+        renderTable(products);
+        return;
+    }
+
+    const filtered = products.filter(p =>
+        p.name.toLowerCase().includes(value)
+    );
+
+    renderTable(filtered);
+
+    if (value.length < 2) return;
+
+    filtered.forEach(p => {
+        const div = document.createElement("div");
+        div.textContent = `${p.name} (${p.unit})`;
+
+        div.onclick = () => {
+            searchInput.value = p.name;
+            searchResults.innerHTML = "";
+            renderTable([p]);
+        };
+
+        searchResults.appendChild(div);
+    });
+});
+
+/* ================= EDIT / DELETE ================= */
+window.editProduct = function (id) {
+    localStorage.setItem("editProductId", id);
+    window.location.replace("home.html");
+};
+
+window.deleteProduct = function (id) {
+    if (confirm("Do you want to delete this product permanently?")) {
+        deleteProductById(user.email, id);
+        products = getAllProducts(user.email);
+        renderTable(products);
+    }
+};
+
+/* ================= EXIT ================= */
+window.exitApp = function () {
+    if (confirm("Do you want to exit the app?")) {
+        window.location.replace("index.html");
+    }
+};
+
+</script>
+
+</body>
+</html>

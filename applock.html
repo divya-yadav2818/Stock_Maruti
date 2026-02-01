@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>App Lock - MARUTI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body id="body">
+
+<div class="container card">
+    <h2>Welcome, <span id="userName"></span></h2>
+
+    <!-- NO PASSWORD -->
+    <div id="noPasswordSection" style="display:none;">
+        <p><b>App Lock Password not set.</b></p>
+        <p>You can continue to Home, or set a password for security.</p>
+        <a href="settings.html">
+            <button class="primary">Set App Lock Password</button>
+        </a>
+        <br><br>
+        <button class="primary" onclick="openHomeWithoutPassword()">Open Home</button>
+    </div>
+
+    <!-- ENTER PASSWORD -->
+    <div id="enterPasswordSection" style="display:none;">
+        <label>Enter App Password</label>
+        <input type="password" id="appPassword" placeholder="Enter your App Lock Password">
+        <button class="primary" onclick="checkPassword()">Open Home</button>
+        <br><br>
+        <a href="settings.html">Forgot Password / Change Password?</a>
+    </div>
+</div>
+
+<!-- ================= JS (same folder) ================= -->
+<script type="module">
+import { getLoggedUser } from "./auth.js";
+
+/* ---------- USER CHECK ---------- */
+let user = getLoggedUser();
+
+// ❌ No user → signup
+if (!user) {
+    window.location.replace("index.html");
+}
+
+/* ---------- USER NAME ---------- */
+document.getElementById("userName").textContent = user.firstName || "User";
+
+/* ---------- PASSWORD LOGIC ---------- */
+if (!user.appPassword || user.appPassword.trim() === "") {
+    document.getElementById("noPasswordSection").style.display = "block";
+} else {
+    document.getElementById("enterPasswordSection").style.display = "block";
+}
+
+/* ---------- DARK MODE ---------- */
+if (user.darkMode === "Y") {
+    document.getElementById("body").classList.add("dark-mode");
+}
+
+/* ---------- FUNCTIONS ---------- */
+window.checkPassword = function () {
+    const entered = document.getElementById("appPassword").value.trim();
+    if (entered === user.appPassword) {
+        window.location.replace("home.html");
+    } else {
+        alert("Incorrect password");
+    }
+};
+
+window.openHomeWithoutPassword = function () {
+    window.location.replace("home.html");
+};
+
+/* ---------- BLOCK BACK BUTTON ---------- */
+history.pushState(null, null, location.href);
+window.onpopstate = function () {
+    history.go(1);
+};
+
+/* ---------- REFRESH ON FOCUS ---------- */
+window.addEventListener("focus", () => {
+    user = getLoggedUser();
+    if (user && user.appPassword && user.appPassword.trim() !== "") {
+        document.getElementById("noPasswordSection").style.display = "none";
+        document.getElementById("enterPasswordSection").style.display = "block";
+    }
+});
+</script>
+
+</body>
+</html>

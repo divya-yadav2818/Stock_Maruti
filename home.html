@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home - Maruti Stock Manager</title>
+
+<!-- CSS (same folder) -->
+<link rel="stylesheet" href="style.css">
+
+<style>
+#searchResults {
+    position: absolute;
+    background: white;
+    border: 1px solid #ccc;
+    max-height: 150px;
+    overflow-y: auto;
+    width: 200px;
+    z-index: 1000;
+}
+.search-item {
+    padding: 5px;
+    cursor: pointer;
+}
+.search-item:hover {
+    background-color: #f0f0f0;
+}
+.update-form input, .update-form select {
+    margin: 5px 0;
+}
+</style>
+</head>
+
+<body id="body">
+
+<header class="top-bar">
+    <div class="left">
+        <h1>MARUTI</h1>
+        <p>Welcome, <span id="userName"></span></p>
+    </div>
+    <div class="right">
+        <button onclick="location.href='home.html'">Home</button>
+        <button onclick="location.href='inventory.html'">Inventory</button>
+        <button onclick="location.href='lowstock.html'">Low Stock</button>
+        <button onclick="location.href='settings.html'">Settings</button>
+        <button onclick="exitApp()">Exit</button>
+    </div>
+</header>
+
+<div class="search-container" style="position: relative;">
+    <input type="text" id="search" placeholder="Search product">
+    <div id="searchResults"></div>
+</div>
+
+<div class="update-form">
+    <h2>Add / Update Product</h2>
+    <form id="productForm">
+        <input type="hidden" id="productId">
+
+        Product Name:
+        <input type="text" id="name" required>
+
+        Unit:
+        <select id="unit">
+            <option value="kg">kg</option>
+            <option value="bags">bags</option>
+        </select>
+
+        Quantity:
+        <input type="number" id="qty" required>
+
+        Min Qty:
+        <input type="number" id="minQty" required>
+
+        Type:
+        <select id="type">
+            <option value="Inward">Inward</option>
+            <option value="Outward">Outward</option>
+        </select>
+
+        <button type="submit">Save</button>
+    </form>
+</div>
+
+<!-- ================= JS (same folder) ================= -->
+<script type="module">
+
+/* ===== IMPORTS (NO FOLDERS) ===== */
+import { getLoggedUser } from "./auth.js";
+import {
+    addOrUpdateProduct,
+    getAllProducts,
+    searchProducts,
+    getProductById
+} from "./product.service.js";
+import { formatDate } from "./utils.js";
+
+/* ===== USER CHECK ===== */
+const user = getLoggedUser();
+if (!user) {
+    window.location.replace("index.html");
+}
+
+/* ===== USER NAME ===== */
+document.getElementById("userName").textContent = user.firstName || "User";
+
+/* ===== DARK MODE ===== */
+if (user.darkMode === "Y") {
+    document.getElementById("body").classList.add("dark-mode");
+}
+
+/* ===== LOAD PRODUCTS ===== */
+let products = getAllProducts(user.email);
+
+/* ===== SEARCH AUTOCOMPLETE ===== */
+const searchInput = document.getElementById("search");
+const searchResults = document.getElementById("searchResults");
+
+searchInput.addEventListener("keyup", () => {
+    const value = searchInput.value.trim();
+    searchResults.innerHTML = "";
+
+    if (value.length < 2) return;
+
+    const matches = searchProducts(user.email, value);
+
+    matches.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "search-item";
+        div.textContent = `${p.name} (${p.unit})`;
+
+        div.onclick = () => {
+            document.getElementById("productId").value = p.id;
+            document.getElementById("name").value = p.name;
+            document.getElementById("unit").value = p.unit;
+            document.getElementById("qty").value = p.qty;
+            document.getElementById("minQty").value = p.minQty;
+            document.getElementById("type").value = p.type;
+            searchResults.innerHTML = "";
+        };
+
+        searchResults.appendChild(div);
+    });
+});
+
+/* ===== FORM SUBMIT ===== */
+document.getElementById("productForm").addEventListener("submit", e => {
+    e.preventDefault();
+
+    const productData = {
+        id: document.getElementById("productId").value
+            ? parseInt(document.getElementById("productId").value)
+            : null,
+        name: document.getElementById("name").value.trim(),
+        unit: document.getElementById("unit").value,
+        qty: parseInt(document.getElementById("qty").value),
+        minQty: parseInt(document.getElementById("minQty").value),
+        type: document.getElementById("type").value
+    };
+
+    const success = addOrUpdateProduct(productData, user.email);
+
+    if (success) {
+        alert("Product saved successfully!");
+        document.getElementById("productForm").reset();
+        document.getElementById("productId").value = "";
+        products = getAllProducts(user.email);
+        searchResults.innerHTML = "";
+    }
+});
+
+/* ===== EXIT ===== */
+window.exitApp = function () {
+    if (confirm("Do you want to exit the app?")) {
+        window.location.replace("index.html");
+    }
+};
+
+</script>
+
+</body>
+</html>

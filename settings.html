@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings - Maruti Stock Manager</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body id="body">
+
+<header>
+    <h1>MARUTI Settings</h1>
+    <button onclick="location.href='home.html'">Back</button>
+    <button style="float:right;background:#f44336;color:white;" onclick="logoutUser()">Logout</button>
+</header>
+
+<div class="settings-container">
+
+    <h2>Set / Change App Lock Password</h2>
+    <form id="appLockForm">
+        <input type="password" id="appPassword" placeholder="Enter New App Lock Password" required>
+        <button type="submit">Save Password</button>
+    </form>
+
+    <h2>Dark Mode</h2>
+    <form id="darkModeForm">
+        <select id="darkModeSelect">
+            <option value="Y">Yes</option>
+            <option value="N">No</option>
+        </select>
+        <button type="submit">Save Dark Mode</button>
+    </form>
+
+    <br><br>
+    <button onclick="location.href='applock.html'">Go to App Lock Page</button>
+
+</div>
+
+<!-- ================= JS (same folder) ================= -->
+<script type="module">
+
+/* ===== IMPORTS ===== */
+import { getLoggedUser, updateUser, logout } from "./auth.js";
+
+/* ===== USER CHECK ===== */
+const user = getLoggedUser();
+if (!user) {
+    window.location.replace("index.html");
+}
+
+/* ===== DARK MODE LOAD ===== */
+const body = document.getElementById("body");
+const darkModeSelect = document.getElementById("darkModeSelect");
+
+if (user.darkMode === "Y") {
+    body.classList.add("dark-mode");
+}
+darkModeSelect.value = user.darkMode || "N";
+
+/* ===== SAVE APP LOCK PASSWORD ===== */
+document.getElementById("appLockForm").addEventListener("submit", e => {
+    e.preventDefault();
+
+    const pass = document.getElementById("appPassword").value.trim();
+    if (pass.length < 3) {
+        alert("Password must be at least 3 characters");
+        return;
+    }
+
+    user.appPassword = pass;
+    updateUser(user);
+
+    alert("App Lock password saved!");
+    document.getElementById("appPassword").value = "";
+});
+
+/* ===== SAVE DARK MODE ===== */
+document.getElementById("darkModeForm").addEventListener("submit", e => {
+    e.preventDefault();
+
+    const mode = darkModeSelect.value;
+    user.darkMode = mode;
+    updateUser(user);
+
+    if (mode === "Y") body.classList.add("dark-mode");
+    else body.classList.remove("dark-mode");
+
+    alert("Dark mode updated!");
+});
+
+/* ===== LOGOUT ===== */
+window.logoutUser = function () {
+    if (confirm("Do you want to logout?")) {
+        logout(); // clears user + sets isLoggedOut flag
+        window.location.replace("index.html");
+    }
+};
+
+</script>
+
+</body>
+</html>
